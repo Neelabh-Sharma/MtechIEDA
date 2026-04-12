@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Header from './components/Header';
 import Hero from './components/Hero';
 import Curriculum from './components/Curriculum';
@@ -9,18 +9,20 @@ import LoadingScreen from './components/LoadingScreen';
 
 function App() {
   const [loading, setLoading] = useState(true);
-  const [darkMode, setDarkMode] = useState(false); // Default to Light Mode
+  const [darkMode, setDarkMode] = useState(true); // Default to dark mode for that premium feel
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [mousePos, setMousePos] = useState({ x: -200, y: -200 });
+  const spotlightRef = useRef(null);
 
   useEffect(() => {
-    // Initial splash timer
     const timer = setTimeout(() => {
       setLoading(false);
-    }, 2000);
+    }, 2400);
     return () => clearTimeout(timer);
   }, []);
 
+  // Dark mode persistence & class toggling
   useEffect(() => {
-    // Apply dark mode class to html or body
     if (darkMode) {
       document.documentElement.classList.add('dark');
     } else {
@@ -28,15 +30,77 @@ function App() {
     }
   }, [darkMode]);
 
+  // Scroll progress
+  useEffect(() => {
+    const handleScroll = () => {
+      const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = totalHeight > 0 ? (window.scrollY / totalHeight) * 100 : 0;
+      setScrollProgress(progress);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  // Cursor spotlight (desktop only)
+  useEffect(() => {
+    const isMobile = window.matchMedia('(max-width: 768px)').matches;
+    if (isMobile) return;
+
+    const handleMouseMove = (e) => {
+      if (spotlightRef.current) {
+        spotlightRef.current.style.left = `${e.clientX}px`;
+        spotlightRef.current.style.top = `${e.clientY}px`;
+      }
+    };
+
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, []);
+
   const toggleTheme = () => setDarkMode(!darkMode);
 
   return (
-    <div className="min-h-screen transition-colors duration-300 bg-[var(--bg-primary)] text-[var(--text-primary)] relative overflow-x-hidden">
-      {/* Global Background Ambience */}
+    <div className="min-h-screen transition-colors duration-400 bg-[var(--bg-primary)] text-[var(--text-primary)] relative overflow-x-hidden">
+      {/* Scroll Progress Bar */}
+      {!loading && (
+        <div className="scroll-progress" style={{ width: `${scrollProgress}%` }} />
+      )}
+
+      {/* Cursor Spotlight */}
+      <div ref={spotlightRef} className="cursor-spotlight hidden md:block" />
+
+      {/* Background Ambience */}
       <div className="fixed inset-0 z-0 pointer-events-none">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/10 blur-[120px] mix-blend-multiply dark:mix-blend-screen animate-blob"></div>
-        <div className="absolute top-[20%] right-[-10%] w-[35%] h-[35%] rounded-full bg-purple-500/10 blur-[120px] mix-blend-multiply dark:mix-blend-screen animate-blob animation-delay-2000"></div>
-        <div className="absolute bottom-[-10%] left-[20%] w-[45%] h-[45%] rounded-full bg-indigo-500/10 blur-[120px] mix-blend-multiply dark:mix-blend-screen animate-blob animation-delay-4000"></div>
+        <div
+          className="absolute animate-blob"
+          style={{
+            top: '-8%', left: '-8%',
+            width: '35%', height: '35%',
+            borderRadius: '50%',
+            background: 'radial-gradient(circle, rgba(30, 64, 175, 0.08), transparent 70%)',
+            filter: 'blur(80px)',
+          }}
+        />
+        <div
+          className="absolute animate-blob animation-delay-2000"
+          style={{
+            top: '20%', right: '-5%',
+            width: '30%', height: '30%',
+            borderRadius: '50%',
+            background: 'radial-gradient(circle, rgba(124, 58, 237, 0.06), transparent 70%)',
+            filter: 'blur(80px)',
+          }}
+        />
+        <div
+          className="absolute animate-blob animation-delay-4000"
+          style={{
+            bottom: '-8%', left: '25%',
+            width: '40%', height: '40%',
+            borderRadius: '50%',
+            background: 'radial-gradient(circle, rgba(8, 145, 178, 0.06), transparent 70%)',
+            filter: 'blur(80px)',
+          }}
+        />
       </div>
 
       <div className="relative z-10">
